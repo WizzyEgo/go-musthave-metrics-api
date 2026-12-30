@@ -7,7 +7,9 @@ import (
 )
 
 var (
+	// ErrInvalidMetric — метрика с неизвестным типом или без обязательного значения.
 	ErrInvalidMetric = errors.New("invalid metric")
+	// ErrEmptyMetricID — метрика без имени.
 	ErrEmptyMetricID = errors.New("empty metric id")
 )
 

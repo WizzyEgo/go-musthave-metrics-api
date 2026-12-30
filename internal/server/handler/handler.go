@@ -1,3 +1,4 @@
+// Package handler содержит HTTP-обработчики сервера метрик.
 package handler
 
 import (
@@ -16,17 +17,23 @@ import (
 
 // Auditor принимает событие аудита после успешного сохранения метрик.
 type Auditor interface {
+	// Notify сообщает имена сохранённых метрик и IP-адрес клиента.
 	Notify(ctx context.Context, metrics []string, ipAddress string)
 }
 
+// MetricHandler собирает HTTP-маршрутизатор сервера метрик.
+// key — секрет HMAC-SHA256; пустая строка отключает проверку и подпись.
 func MetricHandler(log *zap.Logger, store storage.Storage, key string) http.Handler {
 	return newRouter(log, store, key, nil)
 }
 
+// MetricHandlerWithAudit собирает маршрутизатор и после успешного обновления
+// метрик передаёт событие auditor. nil-auditor отключает аудит.
 func MetricHandlerWithAudit(log *zap.Logger, store storage.Storage, key string, auditor Auditor) http.Handler {
 	return newRouter(log, store, key, auditor)
 }
 
+// NewRouter собирает маршрутизатор без подписи запросов и без аудита.
 func NewRouter(log *zap.Logger, store storage.Storage) http.Handler {
 	return newRouter(log, store, "", nil)
 }

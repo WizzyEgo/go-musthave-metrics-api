@@ -11,6 +11,8 @@ import (
 	"go-musthave-metrics-tpl/internal/server/storage"
 )
 
+// Updates обрабатывает POST /updates с JSON-массивом метрик.
+// Весь пакет применяется целиком: ошибка валидации не меняет хранилище.
 func Updates(log *zap.Logger, store storage.Storage, auditor Auditor) http.HandlerFunc {
 	if log == nil {
 		log = zap.NewNop()

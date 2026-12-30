@@ -1,3 +1,4 @@
+// Package config читает настройки агента из флагов и переменных окружения.
 package config
 
 import (
@@ -23,14 +24,16 @@ const (
 	DefaultRateLimit = 1
 )
 
+// AgentConfig — параметры запуска агента сбора метрик.
 type AgentConfig struct {
-	Address        string        `env:"ADDRESS"`
-	PollInterval   time.Duration `env:"POLL_INTERVAL"`
-	ReportInterval time.Duration `env:"REPORT_INTERVAL"`
-	Key            string        `env:"KEY"`
-	RateLimit      int           `env:"RATE_LIMIT"`
+	Address        string        `env:"ADDRESS"`         // адрес сервера метрик
+	PollInterval   time.Duration `env:"POLL_INTERVAL"`   // интервал опроса runtime и системных метрик
+	ReportInterval time.Duration `env:"REPORT_INTERVAL"` // интервал отправки метрик на сервер
+	Key            string        `env:"KEY"`             // ключ HMAC-SHA256; пустая строка отключает подпись
+	RateLimit      int           `env:"RATE_LIMIT"`      // максимум одновременных исходящих запросов
 }
 
+// DefaultAgent возвращает конфигурацию агента со значениями по умолчанию.
 func DefaultAgent() AgentConfig {
 	return AgentConfig{
 		Address:        DefaultAddress,
@@ -40,6 +43,8 @@ func DefaultAgent() AgentConfig {
 	}
 }
 
+// ParseAgent читает флаги командной строки и переменные окружения.
+// При ошибке разбора процесс завершается.
 func ParseAgent() AgentConfig {
 	cfg, err := parseAgent(os.Args[1:], os.Stderr, nil)
 	exitOnFlagError(err)

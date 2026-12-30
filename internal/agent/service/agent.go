@@ -56,6 +56,7 @@ func (s *Service) collect() map[string]float64 {
 	}
 }
 
+// Collect снимает runtime-метрики и увеличивает PollCount.
 func (s *Service) Collect() {
 	s.storeRuntimeMetrics()
 	s.metrics.AddCounter("PollCount", 1)
@@ -95,6 +96,7 @@ func (s *Service) storeRuntimeMetrics() {
 	s.metrics.SetGauge("RandomValue", rand.Float64())
 }
 
+// Report отправляет текущий снимок метрик на сервер.
 func (s *Service) Report() {
 	s.report(context.Background())
 }
@@ -260,6 +262,7 @@ func (s *Service) post(ctx context.Context, body []byte, sum string) error {
 	return nil
 }
 
+// Run запускает опрос и отправку метрик, пока не отменён ctx.
 func (s *Service) Run(ctx context.Context) {
 	var wg sync.WaitGroup
 	wg.Add(3)

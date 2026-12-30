@@ -10,6 +10,8 @@ import (
 	"go-musthave-metrics-tpl/internal/server/storage"
 )
 
+// UpdateJSON обрабатывает POST /update с телом model.Metrics.
+// В ответе возвращается сохранённая метрика: у counter — накопленное значение.
 func UpdateJSON(log *zap.Logger, store storage.Storage, auditor Auditor) http.HandlerFunc {
 	if log == nil {
 		log = zap.NewNop()
@@ -62,6 +64,9 @@ func UpdateJSON(log *zap.Logger, store storage.Storage, auditor Auditor) http.Ha
 	}
 }
 
+// ValueJSON обрабатывает POST /value с телом model.Metrics.
+// В запросе достаточно id и type; в ответе заполняется value или delta.
+// Неизвестная метрика или тип дают 404.
 func ValueJSON(log *zap.Logger, store storage.Storage) http.HandlerFunc {
 	if log == nil {
 		log = zap.NewNop()

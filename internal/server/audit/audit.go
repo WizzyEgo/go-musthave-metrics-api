@@ -1,3 +1,4 @@
+// Package audit публикует события успешного приёма метрик в файл и/или по HTTP.
 package audit
 
 import (
@@ -11,14 +12,16 @@ import (
 
 // Event — событие аудита успешного приёма метрик.
 type Event struct {
-	TS        int64    `json:"ts"`
-	Metrics   []string `json:"metrics"`
-	IPAddress string   `json:"ip_address"`
+	TS        int64    `json:"ts"`         // время события в Unix-секундах
+	Metrics   []string `json:"metrics"`    // имена принятых метрик
+	IPAddress string   `json:"ip_address"` // IP-адрес клиента
 }
 
 // Observer принимает события аудита.
 type Observer interface {
+	// Notify обрабатывает одно событие аудита.
 	Notify(ctx context.Context, event Event) error
+	// Close освобождает ресурсы наблюдателя.
 	Close() error
 }
 

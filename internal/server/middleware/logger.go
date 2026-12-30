@@ -1,3 +1,4 @@
+// Package middleware содержит HTTP-middleware сервера метрик.
 package middleware
 
 import (

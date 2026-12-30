@@ -38,6 +38,7 @@ var indexBufPool = sync.Pool{
 	},
 }
 
+// Index обрабатывает GET / и отдаёт HTML-список всех известных метрик.
 func Index(store storage.Storage) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		gauges, counters := store.GetAll(r.Context())

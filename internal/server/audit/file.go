@@ -22,6 +22,7 @@ func NewFileObserver(path string) (*FileObserver, error) {
 	return &FileObserver{file: file}, nil
 }
 
+// Notify записывает событие в файл одной JSON-строкой.
 func (o *FileObserver) Notify(_ context.Context, event Event) error {
 	payload, err := json.Marshal(event)
 	if err != nil {
@@ -38,6 +39,7 @@ func (o *FileObserver) Notify(_ context.Context, event Event) error {
 	return o.file.Sync()
 }
 
+// Close закрывает файл аудита.
 func (o *FileObserver) Close() error {
 	if o == nil || o.file == nil {
 		return nil

@@ -1,3 +1,4 @@
+// Package config читает настройки сервера из флагов и переменных окружения.
 package config
 
 import (
@@ -25,18 +26,21 @@ const (
 	DefaultRestore = true
 )
 
+// ServerConfig — параметры запуска HTTP-сервера метрик.
 type ServerConfig struct {
-	Address         string        `env:"ADDRESS"`
-	LogLevel        string        `env:"LOG_LEVEL"`
-	StoreInterval   time.Duration `env:"STORE_INTERVAL"`
-	FileStoragePath string        `env:"FILE_STORAGE_PATH"`
-	Restore         bool          `env:"RESTORE"`
-	DatabaseDSN     string        `env:"DATABASE_DSN"`
-	Key             string        `env:"KEY"`
-	AuditFile       string        `env:"AUDIT_FILE"`
-	AuditURL        string        `env:"AUDIT_URL"`
+	Address         string        `env:"ADDRESS"`           // адрес HTTP-сервера
+	LogLevel        string        `env:"LOG_LEVEL"`         // уровень логирования
+	StoreInterval   time.Duration `env:"STORE_INTERVAL"`    // период сохранения на диск; 0 — синхронная запись
+	FileStoragePath string        `env:"FILE_STORAGE_PATH"` // файл метрик; пустая строка отключает запись
+	Restore         bool          `env:"RESTORE"`           // загружать файл метрик при старте
+	DatabaseDSN     string        `env:"DATABASE_DSN"`      // строка подключения к PostgreSQL
+	Key             string        `env:"KEY"`               // ключ HMAC-SHA256; пустая строка отключает подпись
+	AuditFile       string        `env:"AUDIT_FILE"`        // файл аудита; пустая строка отключает запись
+	AuditURL        string        `env:"AUDIT_URL"`         // URL аудита; пустая строка отключает отправку
 }
 
+// ParseServer читает флаги командной строки и переменные окружения.
+// Переменные окружения имеют приоритет над флагами.
 func ParseServer() (ServerConfig, error) {
 	return parseServer(os.Args[1:], os.Stderr, nil)
 }

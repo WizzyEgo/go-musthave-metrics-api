@@ -1,3 +1,4 @@
+// Package hash считает и проверяет HMAC-SHA256 подпись тела HTTP-запроса.
 package hash
 
 import (

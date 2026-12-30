@@ -1,3 +1,4 @@
+// Package compress сжимает и распаковывает HTTP-тела в формате gzip.
 package compress
 
 import (

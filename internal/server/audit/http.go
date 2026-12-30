@@ -28,6 +28,7 @@ func NewHTTPObserver(rawURL string) *HTTPObserver {
 	}
 }
 
+// Notify отправляет событие POST-запросом с JSON-телом.
 func (o *HTTPObserver) Notify(ctx context.Context, event Event) error {
 	payload, err := json.Marshal(event)
 	if err != nil {
@@ -53,6 +54,7 @@ func (o *HTTPObserver) Notify(ctx context.Context, event Event) error {
 	return nil
 }
 
+// Close для HTTP-приёмника ничего не делает.
 func (o *HTTPObserver) Close() error {
 	return nil
 }
