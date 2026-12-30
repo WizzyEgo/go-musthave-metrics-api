@@ -12,6 +12,8 @@ const (
 // Delta и Value объявлены указателями, чтобы отличать 0 от незаданного поля
 // и не кодировать пустые значения.
 //
+// generate:reset
+//
 //easyjson:json
 type Metrics struct {
 	ID    string   `json:"id"`              // имя метрики

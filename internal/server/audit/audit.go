@@ -11,6 +11,8 @@ import (
 )
 
 // Event — событие аудита успешного приёма метрик.
+//
+// generate:reset
 type Event struct {
 	TS        int64    `json:"ts"`         // время события в Unix-секундах
 	Metrics   []string `json:"metrics"`    // имена принятых метрик

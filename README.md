@@ -43,6 +43,14 @@ git fetch template && git checkout template/v2 .github
 - **Hexagonal Architecture**
 - **Layered Architecture**
 
+## Генерация методов Reset
+
+Утилита `cmd/reset` обходит пакеты проекта и для каждой структуры с комментарием `// generate:reset` создаёт метод `Reset()`. Методы одного пакета записываются в файл `reset.gen.go` этого пакета.
+
+```bash
+go run ./cmd/reset
+```
+
 ## Бенчмарки
 
 Бенчмарки измеряют скорость ключевых операций агента и сервера:
