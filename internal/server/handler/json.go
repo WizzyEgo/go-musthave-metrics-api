@@ -10,7 +10,7 @@ import (
 	"go-musthave-metrics-tpl/internal/server/storage"
 )
 
-func UpdateJSON(log *zap.Logger, store storage.Storage) http.HandlerFunc {
+func UpdateJSON(log *zap.Logger, store storage.Storage, auditor Auditor) http.HandlerFunc {
 	if log == nil {
 		log = zap.NewNop()
 	}
@@ -57,6 +57,7 @@ func UpdateJSON(log *zap.Logger, store storage.Storage) http.HandlerFunc {
 			return
 		}
 
+		publishAudit(auditor, r, []string{metric.ID})
 		writeJSON(log, w, metric)
 	}
 }

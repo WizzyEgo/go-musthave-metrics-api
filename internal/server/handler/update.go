@@ -15,7 +15,7 @@ import (
 
 var errBadValue = errors.New("bad metric value")
 
-func Update(log *zap.Logger, store storage.Storage) http.HandlerFunc {
+func Update(log *zap.Logger, store storage.Storage, auditor Auditor) http.HandlerFunc {
 	if log == nil {
 		log = zap.NewNop()
 	}
@@ -42,6 +42,8 @@ func Update(log *zap.Logger, store storage.Storage) http.HandlerFunc {
 			writeInternalError(log, w, "failed to update metric", err)
 			return
 		}
+
+		publishAudit(auditor, r, []string{metricName})
 
 		w.Header().Set("Content-Type", "text/plain")
 		w.WriteHeader(http.StatusOK)
