@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
+	chimw "github.com/go-chi/chi/v5/middleware"
 	"go.uber.org/zap"
 
 	"go-musthave-metrics-tpl/internal/server/middleware"
@@ -53,6 +54,7 @@ func newRouter(log *zap.Logger, store storage.Storage, key string, auditor Audit
 	r.Post("/value", ValueJSON(log, store))
 	r.Post("/value/", ValueJSON(log, store))
 	r.Get("/", Index(store))
+	r.Mount("/debug", chimw.Profiler())
 	return r
 }
 
