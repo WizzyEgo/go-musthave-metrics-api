@@ -1,7 +1,10 @@
 package handler
 
 import (
+	"context"
+	"net"
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"go.uber.org/zap"
@@ -10,15 +13,24 @@ import (
 	"go-musthave-metrics-tpl/internal/server/storage"
 )
 
+// Auditor принимает событие аудита после успешного сохранения метрик.
+type Auditor interface {
+	Notify(ctx context.Context, metrics []string, ipAddress string)
+}
+
 func MetricHandler(log *zap.Logger, store storage.Storage, key string) http.Handler {
-	return newRouter(log, store, key)
+	return newRouter(log, store, key, nil)
+}
+
+func MetricHandlerWithAudit(log *zap.Logger, store storage.Storage, key string, auditor Auditor) http.Handler {
+	return newRouter(log, store, key, auditor)
 }
 
 func NewRouter(log *zap.Logger, store storage.Storage) http.Handler {
-	return newRouter(log, store, "")
+	return newRouter(log, store, "", nil)
 }
 
-func newRouter(log *zap.Logger, store storage.Storage, key string) http.Handler {
+func newRouter(log *zap.Logger, store storage.Storage, key string, auditor Auditor) http.Handler {
 	if log == nil {
 		log = zap.NewNop()
 	}
@@ -32,11 +44,11 @@ func newRouter(log *zap.Logger, store storage.Storage, key string) http.Handler 
 		r.Use(middleware.HashSHA256(key))
 	}
 	r.Get("/ping", Ping(log, store))
-	r.Post("/update/{type}/{name}/{value}", Update(log, store))
-	r.Post("/update", UpdateJSON(log, store))
-	r.Post("/update/", UpdateJSON(log, store))
-	r.Post("/updates", Updates(log, store))
-	r.Post("/updates/", Updates(log, store))
+	r.Post("/update/{type}/{name}/{value}", Update(log, store, auditor))
+	r.Post("/update", UpdateJSON(log, store, auditor))
+	r.Post("/update/", UpdateJSON(log, store, auditor))
+	r.Post("/updates", Updates(log, store, auditor))
+	r.Post("/updates/", Updates(log, store, auditor))
 	r.Get("/value/{type}/{name}", Value(store))
 	r.Post("/value", ValueJSON(log, store))
 	r.Post("/value/", ValueJSON(log, store))
@@ -54,4 +66,19 @@ func writeInternalError(log *zap.Logger, w http.ResponseWriter, msg string, err 
 		log.Error(msg)
 	}
 	w.WriteHeader(http.StatusInternalServerError)
+}
+
+func publishAudit(auditor Auditor, r *http.Request, metrics []string) {
+	if auditor == nil {
+		return
+	}
+	auditor.Notify(r.Context(), metrics, clientIP(r))
+}
+
+func clientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
 }

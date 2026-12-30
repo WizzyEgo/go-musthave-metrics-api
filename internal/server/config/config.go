@@ -33,6 +33,8 @@ type ServerConfig struct {
 	Restore         bool          `env:"RESTORE"`
 	DatabaseDSN     string        `env:"DATABASE_DSN"`
 	Key             string        `env:"KEY"`
+	AuditFile       string        `env:"AUDIT_FILE"`
+	AuditURL        string        `env:"AUDIT_URL"`
 }
 
 func ParseServer() (ServerConfig, error) {
@@ -62,6 +64,8 @@ func parseServer(args []string, output io.Writer, environ map[string]string) (Se
 	fs.BoolVar(&cfg.Restore, "r", DefaultRestore, "загружать сохранённые метрики при старте сервера")
 	fs.StringVar(&cfg.DatabaseDSN, "d", "", "адрес подключения к PostgreSQL")
 	fs.StringVar(&cfg.Key, "k", "", "ключ для проверки подписи тела запроса HMAC-SHA256")
+	fs.StringVar(&cfg.AuditFile, "audit-file", "", "файл для логов аудита (пустое значение отключает запись)")
+	fs.StringVar(&cfg.AuditURL, "audit-url", "", "URL для отправки логов аудита (пустое значение отключает отправку)")
 	if err := fs.Parse(args); err != nil {
 		return ServerConfig{}, err
 	}

@@ -19,7 +19,7 @@ import (
 
 func TestRouterRejectsMismatchedHash(t *testing.T) {
 	store := newStubStorage()
-	h := newRouter(nil, store, "secret")
+	h := newRouter(nil, store, "secret", nil)
 
 	body := []byte(`{"id":"Alloc","type":"gauge","value":1}`)
 	req := httptest.NewRequest(http.MethodPost, "/update/", bytes.NewReader(body))
@@ -38,7 +38,7 @@ func TestRouterRejectsMismatchedHash(t *testing.T) {
 
 func TestRouterAcceptsUnsignedRequestWhenKeyIsSet(t *testing.T) {
 	store := newStubStorage()
-	h := newRouter(nil, store, "secret")
+	h := newRouter(nil, store, "secret", nil)
 
 	body := []byte(`{"id":"Alloc","type":"gauge","value":3.5}`)
 	req := httptest.NewRequest(http.MethodPost, "/update/", bytes.NewReader(body))
@@ -63,7 +63,7 @@ func TestRouterAcceptsUnsignedRequestWhenKeyIsSet(t *testing.T) {
 
 func TestRouterChecksHashOfPlainBodyUnderGzip(t *testing.T) {
 	store := newStubStorage()
-	h := newRouter(nil, store, "secret")
+	h := newRouter(nil, store, "secret", nil)
 
 	plain := []byte(`{"id":"Alloc","type":"gauge","value":7}`)
 	compressed, err := compress.Encode(plain)
@@ -110,7 +110,7 @@ func TestRouterChecksHashOfPlainBodyUnderGzip(t *testing.T) {
 func TestRouterWithKeyKeepsRequestLog(t *testing.T) {
 	core, recorded := observer.New(zapcore.InfoLevel)
 	store := newStubStorage()
-	h := newRouter(zap.New(core), store, "secret")
+	h := newRouter(zap.New(core), store, "secret", nil)
 
 	req := httptest.NewRequest(http.MethodPost, "/update/gauge/Alloc/1", nil)
 	rec := httptest.NewRecorder()
