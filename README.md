@@ -62,6 +62,20 @@ m := p.Get()
 defer p.Put(m)
 ```
 
+## Информация о сборке
+
+При запуске сервер и агент выводят в stdout версию, дату и коммит сборки. Значения задаются при компиляции через `-ldflags`. Для незаданных значений выводится `N/A`.
+
+```bash
+go build -ldflags "-X main.buildVersion=v1.0.0 -X main.buildDate=2026-12-30 -X main.buildCommit=$(git rev-parse --short HEAD)" -o cmd/server/server ./cmd/server
+```
+
+```text
+Build version: v1.0.0
+Build date: 2026-12-30
+Build commit: 5f7494c
+```
+
 ## Бенчмарки
 
 Бенчмарки измеряют скорость ключевых операций агента и сервера:

@@ -12,9 +12,17 @@ import (
 
 	"go-musthave-metrics-tpl/internal/agent/config"
 	"go-musthave-metrics-tpl/internal/agent/service"
+	"go-musthave-metrics-tpl/internal/buildinfo"
 )
 
+// Информация о сборке задаётся при компиляции флагом -ldflags "-X main.<имя>=<значение>".
+var buildVersion string
+var buildDate string
+var buildCommit string
+
 func main() {
+	buildinfo.Print(os.Stdout, buildVersion, buildDate, buildCommit)
+
 	if err := run(); err != nil {
 		fmt.Fprintf(os.Stderr, "%v\n", err)
 		exit(1)

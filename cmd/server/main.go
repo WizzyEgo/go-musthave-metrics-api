@@ -15,6 +15,7 @@ import (
 
 	"go.uber.org/zap"
 
+	"go-musthave-metrics-tpl/internal/buildinfo"
 	"go-musthave-metrics-tpl/internal/server/audit"
 	"go-musthave-metrics-tpl/internal/server/config"
 	"go-musthave-metrics-tpl/internal/server/database"
@@ -23,7 +24,14 @@ import (
 	"go-musthave-metrics-tpl/internal/server/storage"
 )
 
+// Информация о сборке задаётся при компиляции флагом -ldflags "-X main.<имя>=<значение>".
+var buildVersion string
+var buildDate string
+var buildCommit string
+
 func main() {
+	buildinfo.Print(os.Stdout, buildVersion, buildDate, buildCommit)
+
 	if code := run(); code != 0 {
 		exit(code)
 	}
