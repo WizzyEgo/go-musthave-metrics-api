@@ -1,3 +1,4 @@
+// Package service собирает метрики агента и отправляет их на сервер.
 package service
 
 import (
@@ -11,6 +12,7 @@ import (
 	"go-musthave-metrics-tpl/internal/agent/model"
 )
 
+// Service собирает runtime- и системные метрики и периодически отправляет их на сервер.
 type Service struct {
 	metrics        *model.Agent
 	client         *http.Client
@@ -23,6 +25,7 @@ type Service struct {
 	reportMu       sync.Mutex
 }
 
+// New создаёт агентский сервис по конфигурации.
 func New(cfg config.AgentConfig, log *zap.Logger) *Service {
 	if log == nil {
 		log = zap.NewNop()

@@ -1,3 +1,4 @@
+// Package retry повторяет временные ошибки с нарастающей паузой.
 package retry
 
 import (

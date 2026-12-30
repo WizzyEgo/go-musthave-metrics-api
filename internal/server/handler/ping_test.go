@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -10,7 +11,7 @@ import (
 
 func TestPingOK(t *testing.T) {
 	h := NewRouter(nil, newStubStorage())
-	req := httptest.NewRequest(http.MethodGet, "/ping", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/ping", nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 
@@ -23,7 +24,7 @@ func TestPingUnavailable(t *testing.T) {
 	store := newStubStorage()
 	store.pingErr = errors.New("down")
 	h := NewRouter(nil, store)
-	req := httptest.NewRequest(http.MethodGet, "/ping", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/ping", nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 
@@ -37,7 +38,7 @@ func TestPingUnavailable(t *testing.T) {
 
 func TestPingInMemoryStorage(t *testing.T) {
 	h := NewRouter(nil, newStubStorage())
-	req := httptest.NewRequest(http.MethodGet, "/ping", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/ping", nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 

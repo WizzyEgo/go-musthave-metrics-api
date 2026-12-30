@@ -16,7 +16,7 @@ func TestUpdateJSONGauge(t *testing.T) {
 	store := newStubStorage()
 	h := NewRouter(nil, store)
 
-	req := httptest.NewRequest(http.MethodPost, "/update", strings.NewReader(
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update", strings.NewReader(
 		`{"id":"LastGC","type":"gauge","value":1744184459}`,
 	))
 	req.Header.Set("Content-Type", "application/json")
@@ -52,7 +52,7 @@ func TestUpdateJSONGaugeZero(t *testing.T) {
 	store := newStubStorage()
 	h := NewRouter(nil, store)
 
-	req := httptest.NewRequest(http.MethodPost, "/update/", strings.NewReader(
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update/", strings.NewReader(
 		`{"id":"Alloc","type":"gauge","value":0}`,
 	))
 	req.Header.Set("Content-Type", "application/json")
@@ -75,7 +75,7 @@ func TestUpdateJSONCounterAccumulates(t *testing.T) {
 	h := NewRouter(nil, store)
 
 	send := func(body string) *httptest.ResponseRecorder {
-		req := httptest.NewRequest(http.MethodPost, "/update", strings.NewReader(body))
+		req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update", strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
@@ -127,7 +127,7 @@ func TestUpdateJSONInvalidRequests(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodPost, "/update", strings.NewReader(tt.body))
+			req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update", strings.NewReader(tt.body))
 			req.Header.Set("Content-Type", "application/json")
 			rec := httptest.NewRecorder()
 			h.ServeHTTP(rec, req)
@@ -145,7 +145,7 @@ func TestValueJSON(t *testing.T) {
 	store.UpdateCounter(context.Background(), "PollCount", 8)
 	h := NewRouter(nil, store)
 
-	req := httptest.NewRequest(http.MethodPost, "/value", strings.NewReader(
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/value", strings.NewReader(
 		`{"id":"LastGC","type":"gauge"}`,
 	))
 	req.Header.Set("Content-Type", "application/json")
@@ -167,7 +167,7 @@ func TestValueJSON(t *testing.T) {
 		t.Fatalf("gauge response = %+v", gauge)
 	}
 
-	req = httptest.NewRequest(http.MethodPost, "/value/", strings.NewReader(
+	req = httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/value/", strings.NewReader(
 		`{"id":"PollCount","type":"counter"}`,
 	))
 	req.Header.Set("Content-Type", "application/json")
@@ -204,7 +204,7 @@ func TestValueJSONErrors(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodPost, "/value", strings.NewReader(tt.body))
+			req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/value", strings.NewReader(tt.body))
 			req.Header.Set("Content-Type", "application/json")
 			rec := httptest.NewRecorder()
 			h.ServeHTTP(rec, req)
@@ -219,7 +219,7 @@ func TestValueJSONErrors(t *testing.T) {
 func TestJSONUpdateIsReadableByTextAPI(t *testing.T) {
 	h := NewRouter(nil, newStubStorage())
 
-	req := httptest.NewRequest(http.MethodPost, "/update", strings.NewReader(
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update", strings.NewReader(
 		`{"id":"Alloc","type":"gauge","value":42.5}`,
 	))
 	req.Header.Set("Content-Type", "application/json")
@@ -229,7 +229,7 @@ func TestJSONUpdateIsReadableByTextAPI(t *testing.T) {
 		t.Fatalf("update status = %d, want %d", rec.Code, http.StatusOK)
 	}
 
-	req = httptest.NewRequest(http.MethodGet, "/value/gauge/Alloc", nil)
+	req = httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/value/gauge/Alloc", nil)
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
