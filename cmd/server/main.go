@@ -1,3 +1,4 @@
+// Package main запускает HTTP-сервер сбора метрик.
 package main
 
 import (
@@ -23,7 +24,13 @@ import (
 )
 
 func main() {
-	os.Exit(run())
+	if code := run(); code != 0 {
+		exit(code)
+	}
+}
+
+func exit(code int) {
+	os.Exit(code)
 }
 
 func run() int {

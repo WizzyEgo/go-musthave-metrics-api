@@ -1,3 +1,4 @@
+// Package main запускает агент сбора метрик.
 package main
 
 import (
@@ -14,12 +15,18 @@ import (
 )
 
 func main() {
+	if err := run(); err != nil {
+		fmt.Fprintf(os.Stderr, "%v\n", err)
+		exit(1)
+	}
+}
+
+func run() error {
 	cfg := config.ParseAgent()
 
 	log, err := zap.NewProduction()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "init logger: %v\n", err)
-		os.Exit(1)
+		return fmt.Errorf("init logger: %w", err)
 	}
 	defer func() { _ = log.Sync() }()
 
@@ -27,4 +34,9 @@ func main() {
 	defer stop()
 
 	service.New(cfg, log.Named("agent")).Run(ctx)
+	return nil
+}
+
+func exit(code int) {
+	os.Exit(code)
 }

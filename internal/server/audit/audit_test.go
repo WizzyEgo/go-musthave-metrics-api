@@ -87,11 +87,11 @@ func TestFileObserverAppendsJSONLines(t *testing.T) {
 		{TS: 12345679, Metrics: []string{"Frees", "PollCount"}, IPAddress: "10.0.0.1"},
 	}
 	for _, event := range events {
-		if err := observer.Notify(context.Background(), event); err != nil {
+		if err = observer.Notify(context.Background(), event); err != nil {
 			t.Fatalf("Notify() error = %v", err)
 		}
 	}
-	if err := observer.Close(); err != nil {
+	if err = observer.Close(); err != nil {
 		t.Fatalf("Close() error = %v", err)
 	}
 
@@ -158,7 +158,7 @@ func TestNewOpensFileObserver(t *testing.T) {
 	}
 
 	p.Notify(context.Background(), []string{"Alloc"}, "127.0.0.1")
-	if err := p.Close(); err != nil {
+	if err = p.Close(); err != nil {
 		t.Fatalf("Close() error = %v", err)
 	}
 

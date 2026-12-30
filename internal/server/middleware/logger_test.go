@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -22,7 +23,7 @@ func TestRequestLoggerRecordsRequestAndResponse(t *testing.T) {
 		_, _ = w.Write(body)
 	}))
 
-	req := httptest.NewRequest(http.MethodPost, uri, nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, uri, nil)
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 
@@ -61,7 +62,7 @@ func TestRequestLoggerDefaultsStatusWhenHeaderIsOmitted(t *testing.T) {
 		_, _ = w.Write([]byte("ok"))
 	}))
 
-	req := httptest.NewRequest(http.MethodGet, uri, nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, uri, nil)
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 

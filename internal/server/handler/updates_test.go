@@ -26,7 +26,7 @@ func TestUpdatesBatch(t *testing.T) {
 		{"id":"PollCount","type":"counter","delta":3},
 		{"id":"Zero","type":"gauge","value":0}
 	]`
-	req := httptest.NewRequest(http.MethodPost, "/updates/", strings.NewReader(body))
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/updates/", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -70,7 +70,7 @@ func TestUpdatesBatch(t *testing.T) {
 		t.Fatalf("zero gauge response = %s", mustMarshalMetric(t, got[3]))
 	}
 
-	req = httptest.NewRequest(http.MethodGet, "/value/counter/PollCount", nil)
+	req = httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/value/counter/PollCount", nil)
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK || rec.Body.String() != "5" {
@@ -82,7 +82,7 @@ func TestUpdatesWithoutSlash(t *testing.T) {
 	store := storage.NewMemStorage()
 	h := NewRouter(nil, store)
 
-	req := httptest.NewRequest(http.MethodPost, "/updates", strings.NewReader(
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/updates", strings.NewReader(
 		`[{"id":"Alloc","type":"gauge","value":4}]`,
 	))
 	req.Header.Set("Content-Type", "application/json")
@@ -103,7 +103,7 @@ func TestUpdatesEmptyBatch(t *testing.T) {
 	store.UpdateCounter(context.Background(), "PollCount", 1)
 	h := NewRouter(nil, store)
 
-	req := httptest.NewRequest(http.MethodPost, "/updates/", strings.NewReader(`[]`))
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/updates/", strings.NewReader(`[]`))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -140,7 +140,7 @@ func TestUpdatesInvalidRequests(t *testing.T) {
 			store.UpdateCounter(context.Background(), "PollCount", 7)
 			h := NewRouter(nil, store)
 
-			req := httptest.NewRequest(http.MethodPost, "/updates/", strings.NewReader(tt.body))
+			req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/updates/", strings.NewReader(tt.body))
 			req.Header.Set("Content-Type", "application/json")
 			rec := httptest.NewRecorder()
 			h.ServeHTTP(rec, req)
@@ -162,7 +162,7 @@ func TestUpdatesDoesNotApplyPartialBatch(t *testing.T) {
 	store := newStubStorage()
 	h := NewRouter(nil, store)
 
-	req := httptest.NewRequest(http.MethodPost, "/updates/", strings.NewReader(
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/updates/", strings.NewReader(
 		`[{"id":"Alloc","type":"gauge","value":1},{"id":"Bad","type":"unknown","value":1}]`,
 	))
 	req.Header.Set("Content-Type", "application/json")
@@ -186,7 +186,7 @@ func TestUpdatesGzip(t *testing.T) {
 	_, _ = zw.Write([]byte(`[{"id":"Alloc","type":"gauge","value":8.5},{"id":"PollCount","type":"counter","delta":4}]`))
 	_ = zw.Close()
 
-	req := httptest.NewRequest(http.MethodPost, "/updates/", &buf)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/updates/", &buf)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Content-Encoding", "gzip")
 	req.Header.Set("Accept-Encoding", "gzip")

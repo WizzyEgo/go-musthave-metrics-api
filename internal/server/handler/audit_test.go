@@ -33,7 +33,7 @@ func TestAuditAfterSuccessfulUpdates(t *testing.T) {
 	auditor := &stubAuditor{}
 	h := newRouter(nil, store, "", auditor)
 
-	req := httptest.NewRequest(http.MethodPost, "/update/gauge/Alloc/1.5", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update/gauge/Alloc/1.5", nil)
 	req.RemoteAddr = "192.168.0.42:3456"
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -41,7 +41,7 @@ func TestAuditAfterSuccessfulUpdates(t *testing.T) {
 		t.Fatalf("plain update status = %d, want %d", rec.Code, http.StatusOK)
 	}
 
-	req = httptest.NewRequest(http.MethodPost, "/update", strings.NewReader(
+	req = httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update", strings.NewReader(
 		`{"id":"PollCount","type":"counter","delta":2}`,
 	))
 	req.Header.Set("Content-Type", "application/json")
@@ -52,7 +52,7 @@ func TestAuditAfterSuccessfulUpdates(t *testing.T) {
 		t.Fatalf("json update status = %d, want %d", rec.Code, http.StatusOK)
 	}
 
-	req = httptest.NewRequest(http.MethodPost, "/updates/", strings.NewReader(
+	req = httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/updates/", strings.NewReader(
 		`[{"id":"Frees","type":"gauge","value":3},{"id":"PollCount","type":"counter","delta":1}]`,
 	))
 	req.Header.Set("Content-Type", "application/json")
@@ -84,10 +84,10 @@ func TestAuditSkippedForFailedAndReadRequests(t *testing.T) {
 	h := newRouter(nil, store, "", auditor)
 
 	requests := []*http.Request{
-		httptest.NewRequest(http.MethodPost, "/update/gauge/Alloc/abc", nil),
-		httptest.NewRequest(http.MethodGet, "/value/gauge/Alloc", nil),
-		httptest.NewRequest(http.MethodPost, "/value", strings.NewReader(`{"id":"Alloc","type":"gauge"}`)),
-		httptest.NewRequest(http.MethodGet, "/", nil),
+		httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update/gauge/Alloc/abc", nil),
+		httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/value/gauge/Alloc", nil),
+		httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/value", strings.NewReader(`{"id":"Alloc","type":"gauge"}`)),
+		httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil),
 	}
 	requests[2].Header.Set("Content-Type", "application/json")
 

@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
@@ -13,6 +14,17 @@ import (
 
 func newExampleServer() *httptest.Server {
 	return httptest.NewServer(handler.NewRouter(nil, storage.NewMemStorage()))
+}
+
+func doExampleRequest(method, rawURL, contentType string, body io.Reader) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(context.Background(), method, rawURL, body)
+	if err != nil {
+		return nil, err
+	}
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
+	}
+	return http.DefaultClient.Do(req)
 }
 
 func printResponse(resp *http.Response) {
@@ -33,7 +45,7 @@ func ExampleUpdate() {
 	srv := newExampleServer()
 	defer srv.Close()
 
-	resp, err := http.Post(srv.URL+"/update/gauge/Alloc/12.5", "text/plain", nil)
+	resp, err := doExampleRequest(http.MethodPost, srv.URL+"/update/gauge/Alloc/12.5", "text/plain", nil)
 	if err != nil {
 		fmt.Println(err)
 		return
@@ -49,14 +61,14 @@ func ExampleValue() {
 	srv := newExampleServer()
 	defer srv.Close()
 
-	update, err := http.Post(srv.URL+"/update/gauge/Alloc/12.5", "text/plain", nil)
+	update, err := doExampleRequest(http.MethodPost, srv.URL+"/update/gauge/Alloc/12.5", "text/plain", nil)
 	if err != nil {
 		fmt.Println(err)
 		return
 	}
 	update.Body.Close()
 
-	resp, err := http.Get(srv.URL + "/value/gauge/Alloc")
+	resp, err := doExampleRequest(http.MethodGet, srv.URL+"/value/gauge/Alloc", "", nil)
 	if err != nil {
 		fmt.Println(err)
 		return
@@ -73,7 +85,8 @@ func ExampleUpdateJSON() {
 	srv := newExampleServer()
 	defer srv.Close()
 
-	resp, err := http.Post(
+	resp, err := doExampleRequest(
+		http.MethodPost,
 		srv.URL+"/update",
 		"application/json",
 		strings.NewReader(`{"id":"Alloc","type":"gauge","value":12.5}`),
@@ -94,7 +107,8 @@ func ExampleValueJSON() {
 	srv := newExampleServer()
 	defer srv.Close()
 
-	update, err := http.Post(
+	update, err := doExampleRequest(
+		http.MethodPost,
 		srv.URL+"/update",
 		"application/json",
 		strings.NewReader(`{"id":"PollCount","type":"counter","delta":3}`),
@@ -105,7 +119,8 @@ func ExampleValueJSON() {
 	}
 	update.Body.Close()
 
-	resp, err := http.Post(
+	resp, err := doExampleRequest(
+		http.MethodPost,
 		srv.URL+"/value",
 		"application/json",
 		strings.NewReader(`{"id":"PollCount","type":"counter"}`),
@@ -126,7 +141,8 @@ func ExampleUpdates() {
 	srv := newExampleServer()
 	defer srv.Close()
 
-	resp, err := http.Post(
+	resp, err := doExampleRequest(
+		http.MethodPost,
 		srv.URL+"/updates/",
 		"application/json",
 		strings.NewReader(`[
@@ -150,14 +166,14 @@ func ExampleIndex() {
 	srv := newExampleServer()
 	defer srv.Close()
 
-	update, err := http.Post(srv.URL+"/update/gauge/Alloc/42", "text/plain", nil)
+	update, err := doExampleRequest(http.MethodPost, srv.URL+"/update/gauge/Alloc/42", "text/plain", nil)
 	if err != nil {
 		fmt.Println(err)
 		return
 	}
 	update.Body.Close()
 
-	resp, err := http.Get(srv.URL + "/")
+	resp, err := doExampleRequest(http.MethodGet, srv.URL+"/", "", nil)
 	if err != nil {
 		fmt.Println(err)
 		return
@@ -182,7 +198,7 @@ func ExamplePing() {
 	srv := newExampleServer()
 	defer srv.Close()
 
-	resp, err := http.Get(srv.URL + "/ping")
+	resp, err := doExampleRequest(http.MethodGet, srv.URL+"/ping", "", nil)
 	if err != nil {
 		fmt.Println(err)
 		return

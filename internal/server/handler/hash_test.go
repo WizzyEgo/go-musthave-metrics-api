@@ -2,6 +2,7 @@ package handler
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -22,7 +23,7 @@ func TestRouterRejectsMismatchedHash(t *testing.T) {
 	h := newRouter(nil, store, "secret", nil)
 
 	body := []byte(`{"id":"Alloc","type":"gauge","value":1}`)
-	req := httptest.NewRequest(http.MethodPost, "/update/", bytes.NewReader(body))
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update/", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set(hash.Header, hash.Sum([]byte("other"), "secret"))
 	rec := httptest.NewRecorder()
@@ -41,7 +42,7 @@ func TestRouterAcceptsUnsignedRequestWhenKeyIsSet(t *testing.T) {
 	h := newRouter(nil, store, "secret", nil)
 
 	body := []byte(`{"id":"Alloc","type":"gauge","value":3.5}`)
-	req := httptest.NewRequest(http.MethodPost, "/update/", bytes.NewReader(body))
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update/", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -71,7 +72,7 @@ func TestRouterChecksHashOfPlainBodyUnderGzip(t *testing.T) {
 		t.Fatalf("encode: %v", err)
 	}
 
-	req := httptest.NewRequest(http.MethodPost, "/update/", bytes.NewReader(compressed))
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update/", bytes.NewReader(compressed))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Content-Encoding", "gzip")
 	req.Header.Set("Accept-Encoding", "gzip")
@@ -112,7 +113,7 @@ func TestRouterWithKeyKeepsRequestLog(t *testing.T) {
 	store := newStubStorage()
 	h := newRouter(zap.New(core), store, "secret", nil)
 
-	req := httptest.NewRequest(http.MethodPost, "/update/gauge/Alloc/1", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update/gauge/Alloc/1", nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 

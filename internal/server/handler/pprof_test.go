@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -8,7 +9,7 @@ import (
 
 func TestPprofHeapEndpoint(t *testing.T) {
 	h := NewRouter(nil, newStubStorage())
-	req := httptest.NewRequest(http.MethodGet, "/debug/pprof/heap", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/debug/pprof/heap", nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 
