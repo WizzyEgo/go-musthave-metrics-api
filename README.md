@@ -51,6 +51,17 @@ git fetch template && git checkout template/v2 .github
 go run ./cmd/reset
 ```
 
+## Пул объектов
+
+Пакет `internal/pool` содержит generic-пул `Pool` для повторного использования объектов с методом `Reset()`. `Get` выдаёт свободный объект или создаёт новый, `Put` сбрасывает объект и возвращает его в пул.
+
+```go
+p := pool.New(func() *model.Metrics { return new(model.Metrics) })
+
+m := p.Get()
+defer p.Put(m)
+```
+
 ## Бенчмарки
 
 Бенчмарки измеряют скорость ключевых операций агента и сервера:
