@@ -2,10 +2,17 @@ package middleware
 
 import (
 	"net/http"
+	"sync"
 	"time"
 
 	"go.uber.org/zap"
 )
+
+var loggingWriterPool = sync.Pool{
+	New: func() any {
+		return &loggingResponseWriter{data: &responseData{}}
+	},
+}
 
 // RequestLogger пишет метод, URI, статус, размер и длительность запроса.
 func RequestLogger(log *zap.Logger) func(http.Handler) http.Handler {
@@ -17,10 +24,10 @@ func RequestLogger(log *zap.Logger) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			start := time.Now()
 
-			lw := &loggingResponseWriter{
-				ResponseWriter: w,
-				data:           &responseData{},
-			}
+			lw := loggingWriterPool.Get().(*loggingResponseWriter)
+			lw.ResponseWriter = w
+			lw.data.status = 0
+			lw.data.size = 0
 
 			next.ServeHTTP(lw, r)
 
@@ -31,6 +38,8 @@ func RequestLogger(log *zap.Logger) func(http.Handler) http.Handler {
 				zap.Int("status", lw.data.status),
 				zap.Int("size", lw.data.size),
 			)
+			lw.ResponseWriter = nil
+			loggingWriterPool.Put(lw)
 		})
 	}
 }

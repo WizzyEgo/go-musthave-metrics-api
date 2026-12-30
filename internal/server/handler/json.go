@@ -10,7 +10,7 @@ import (
 	"go-musthave-metrics-tpl/internal/server/storage"
 )
 
-func UpdateJSON(log *zap.Logger, store storage.Storage) http.HandlerFunc {
+func UpdateJSON(log *zap.Logger, store storage.Storage, auditor Auditor) http.HandlerFunc {
 	if log == nil {
 		log = zap.NewNop()
 	}
@@ -57,6 +57,7 @@ func UpdateJSON(log *zap.Logger, store storage.Storage) http.HandlerFunc {
 			return
 		}
 
+		publishAudit(auditor, r, []string{metric.ID})
 		writeJSON(log, w, metric)
 	}
 }
@@ -99,13 +100,9 @@ func ValueJSON(log *zap.Logger, store storage.Storage) http.HandlerFunc {
 }
 
 func writeJSON(log *zap.Logger, w http.ResponseWriter, v easyjson.Marshaler) {
-	payload, err := easyjson.Marshal(v)
-	if err != nil {
-		writeInternalError(log, w, "failed to encode response", err)
-		return
-	}
-
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(payload)
+	if _, err := easyjson.MarshalToWriter(v, w); err != nil {
+		writeInternalError(log, w, "failed to encode response", err)
+	}
 }

@@ -55,9 +55,19 @@ func metricFromStored(metric model.Metrics, value float64, delta int64) model.Me
 	}
 	switch metric.MType {
 	case model.Gauge:
-		updated.Value = float64Ptr(value)
+		if metric.Value != nil {
+			*metric.Value = value
+			updated.Value = metric.Value
+		} else {
+			updated.Value = float64Ptr(value)
+		}
 	case model.Counter:
-		updated.Delta = int64Ptr(delta)
+		if metric.Delta != nil {
+			*metric.Delta = delta
+			updated.Delta = metric.Delta
+		} else {
+			updated.Delta = int64Ptr(delta)
+		}
 	}
 	return updated
 }
