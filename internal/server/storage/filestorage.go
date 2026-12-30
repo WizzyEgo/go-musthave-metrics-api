@@ -20,6 +20,7 @@ import (
 
 var _ Storage = (*FileStorage)(nil)
 
+// FileStorage хранит метрики в памяти и при необходимости сохраняет их в JSON-файл.
 type FileStorage struct {
 	mem         *MemStorage
 	log         *zap.Logger
@@ -49,10 +50,12 @@ func NewFileStorage(log *zap.Logger, path string, synchronous, restore bool) (*F
 	return store, nil
 }
 
+// Ping для файлового хранилища всегда успешен.
 func (s *FileStorage) Ping(context.Context) error {
 	return nil
 }
 
+// UpdateGauge записывает gauge и в синхронном режиме сразу сохраняет файл.
 func (s *FileStorage) UpdateGauge(ctx context.Context, name string, value float64) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -62,6 +65,7 @@ func (s *FileStorage) UpdateGauge(ctx context.Context, name string, value float6
 	return s.saveSynced(ctx)
 }
 
+// UpdateCounter прибавляет delta и в синхронном режиме сразу сохраняет файл.
 func (s *FileStorage) UpdateCounter(ctx context.Context, name string, value int64) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -71,18 +75,21 @@ func (s *FileStorage) UpdateCounter(ctx context.Context, name string, value int6
 	return s.saveSynced(ctx)
 }
 
+// GetGauge возвращает значение gauge и признак, что метрика найдена.
 func (s *FileStorage) GetGauge(ctx context.Context, name string) (float64, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.mem.GetGauge(ctx, name)
 }
 
+// GetCounter возвращает значение counter и признак, что метрика найдена.
 func (s *FileStorage) GetCounter(ctx context.Context, name string) (int64, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.mem.GetCounter(ctx, name)
 }
 
+// GetAll возвращает копии всех gauge и counter.
 func (s *FileStorage) GetAll(ctx context.Context) (map[string]float64, map[string]int64) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -106,6 +113,7 @@ func (s *FileStorage) UpdateBatch(ctx context.Context, metrics []model.Metrics) 
 	return updated, nil
 }
 
+// Load читает метрики из файла. Отсутствующий или пустой файл не считается ошибкой.
 func (s *FileStorage) Load() error {
 	if s.path == "" {
 		return nil
@@ -143,6 +151,7 @@ func (s *FileStorage) Load() error {
 	return nil
 }
 
+// Save записывает текущие метрики в файл. Пустой путь отключает запись.
 func (s *FileStorage) Save() error {
 	if s.path == "" {
 		return nil
@@ -153,6 +162,7 @@ func (s *FileStorage) Save() error {
 	return s.writeUnlocked(context.Background())
 }
 
+// FlushEvery периодически сохраняет метрики, пока не отменён ctx.
 func (s *FileStorage) FlushEvery(ctx context.Context, interval time.Duration) {
 	if s.path == "" || interval <= 0 {
 		return

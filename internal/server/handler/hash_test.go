@@ -2,6 +2,7 @@ package handler
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -19,10 +20,10 @@ import (
 
 func TestRouterRejectsMismatchedHash(t *testing.T) {
 	store := newStubStorage()
-	h := newRouter(nil, store, "secret")
+	h := newRouter(nil, store, "secret", nil)
 
 	body := []byte(`{"id":"Alloc","type":"gauge","value":1}`)
-	req := httptest.NewRequest(http.MethodPost, "/update/", bytes.NewReader(body))
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update/", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set(hash.Header, hash.Sum([]byte("other"), "secret"))
 	rec := httptest.NewRecorder()
@@ -38,10 +39,10 @@ func TestRouterRejectsMismatchedHash(t *testing.T) {
 
 func TestRouterAcceptsUnsignedRequestWhenKeyIsSet(t *testing.T) {
 	store := newStubStorage()
-	h := newRouter(nil, store, "secret")
+	h := newRouter(nil, store, "secret", nil)
 
 	body := []byte(`{"id":"Alloc","type":"gauge","value":3.5}`)
-	req := httptest.NewRequest(http.MethodPost, "/update/", bytes.NewReader(body))
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update/", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -63,7 +64,7 @@ func TestRouterAcceptsUnsignedRequestWhenKeyIsSet(t *testing.T) {
 
 func TestRouterChecksHashOfPlainBodyUnderGzip(t *testing.T) {
 	store := newStubStorage()
-	h := newRouter(nil, store, "secret")
+	h := newRouter(nil, store, "secret", nil)
 
 	plain := []byte(`{"id":"Alloc","type":"gauge","value":7}`)
 	compressed, err := compress.Encode(plain)
@@ -71,7 +72,7 @@ func TestRouterChecksHashOfPlainBodyUnderGzip(t *testing.T) {
 		t.Fatalf("encode: %v", err)
 	}
 
-	req := httptest.NewRequest(http.MethodPost, "/update/", bytes.NewReader(compressed))
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update/", bytes.NewReader(compressed))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Content-Encoding", "gzip")
 	req.Header.Set("Accept-Encoding", "gzip")
@@ -110,9 +111,9 @@ func TestRouterChecksHashOfPlainBodyUnderGzip(t *testing.T) {
 func TestRouterWithKeyKeepsRequestLog(t *testing.T) {
 	core, recorded := observer.New(zapcore.InfoLevel)
 	store := newStubStorage()
-	h := newRouter(zap.New(core), store, "secret")
+	h := newRouter(zap.New(core), store, "secret", nil)
 
-	req := httptest.NewRequest(http.MethodPost, "/update/gauge/Alloc/1", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update/gauge/Alloc/1", nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 

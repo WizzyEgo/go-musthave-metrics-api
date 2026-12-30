@@ -19,7 +19,7 @@ func TestNewFallsBackToFile(t *testing.T) {
 	}
 
 	store.UpdateGauge(context.Background(), "Alloc", 42)
-	if err := file.Save(); err != nil {
+	if err = file.Save(); err != nil {
 		t.Fatalf("Save() error = %v", err)
 	}
 

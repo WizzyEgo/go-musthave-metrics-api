@@ -1,15 +1,18 @@
+// Package model описывает JSON-модель метрик, которой обмениваются агент и сервер.
 package model
 
 const (
+	// Counter — тип накопительной целочисленной метрики.
 	Counter = "counter"
-	Gauge   = "gauge"
+	// Gauge — тип метрики с произвольным значением с плавающей точкой.
+	Gauge = "gauge"
 )
 
-// NOTE: Не усложняем пример, вводя иерархическую вложенность структур.
-// Органичиваясь плоской моделью.
-// Delta и Value объявлены через указатели,
-// что бы отличать значение "0", от не заданного значения
-// и соответственно не кодировать в структуру.
+// Metrics — плоская JSON-модель одной метрики.
+// Delta и Value объявлены указателями, чтобы отличать 0 от незаданного поля
+// и не кодировать пустые значения.
+//
+// generate:reset
 //
 //easyjson:json
 type Metrics struct {
@@ -17,5 +20,5 @@ type Metrics struct {
 	MType string   `json:"type"`            // параметр, принимающий значение gauge или counter
 	Delta *int64   `json:"delta,omitempty"` // значение метрики в случае передачи counter
 	Value *float64 `json:"value,omitempty"` // значение метрики в случае передачи gauge
-	Hash  string   `json:"hash,omitempty"`
+	Hash  string   `json:"hash,omitempty"`  // подпись значения, если клиент её передаёт
 }

@@ -1,10 +1,12 @@
 package handler
 
 import (
-	"html/template"
+	"bytes"
+	"html"
 	"net/http"
 	"sort"
 	"strconv"
+	"sync"
 
 	"go-musthave-metrics-tpl/internal/server/storage"
 )
@@ -14,7 +16,8 @@ type metricItem struct {
 	Value string
 }
 
-var indexTmpl = template.Must(template.New("index").Parse(`<!DOCTYPE html>
+const (
+	indexHeader = `<!DOCTYPE html>
 <html lang="en">
 <head>
 	<meta charset="UTF-8">
@@ -23,13 +26,19 @@ var indexTmpl = template.Must(template.New("index").Parse(`<!DOCTYPE html>
 <body>
 	<h1>Metrics</h1>
 	<ul>
-	{{range .}}
-		<li>{{.Name}}: {{.Value}}</li>
-	{{end}}
-	</ul>
+`
+	indexFooter = `	</ul>
 </body>
-</html>`))
+</html>`
+)
 
+var indexBufPool = sync.Pool{
+	New: func() any {
+		return new(bytes.Buffer)
+	},
+}
+
+// Index обрабатывает GET / и отдаёт HTML-список всех известных метрик.
 func Index(store storage.Storage) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		gauges, counters := store.GetAll(r.Context())
@@ -51,7 +60,22 @@ func Index(store storage.Storage) http.HandlerFunc {
 			return items[i].Name < items[j].Name
 		})
 
+		buf := indexBufPool.Get().(*bytes.Buffer)
+		buf.Reset()
+		defer indexBufPool.Put(buf)
+
+		buf.Grow(len(indexHeader) + len(indexFooter) + len(items)*32)
+		buf.WriteString(indexHeader)
+		for _, item := range items {
+			buf.WriteString("\t\t<li>")
+			buf.WriteString(html.EscapeString(item.Name))
+			buf.WriteString(": ")
+			buf.WriteString(html.EscapeString(item.Value))
+			buf.WriteString("</li>\n")
+		}
+		buf.WriteString(indexFooter)
+
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_ = indexTmpl.Execute(w, items)
+		_, _ = w.Write(buf.Bytes())
 	}
 }
