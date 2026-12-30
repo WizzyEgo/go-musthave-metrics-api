@@ -3,6 +3,7 @@ package middleware
 import (
 	"bytes"
 	"compress/gzip"
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -29,7 +30,7 @@ func TestGzipCompressesJSONAndHTML(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 			req.Header.Set("Accept-Encoding", "gzip")
 			req.Header.Set("X-Response-Type", tt.contentType)
 			rec := httptest.NewRecorder()
@@ -61,7 +62,7 @@ func TestGzipSkipsOtherContentTypes(t *testing.T) {
 		_, _ = w.Write([]byte(payload))
 	}))
 
-	req := httptest.NewRequest(http.MethodGet, "/value/gauge/Alloc", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/value/gauge/Alloc", nil)
 	req.Header.Set("Accept-Encoding", "gzip, deflate")
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -81,7 +82,7 @@ func TestGzipLeavesResponseUncompressedWithoutAcceptEncoding(t *testing.T) {
 		_, _ = w.Write([]byte(payload))
 	}))
 
-	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 
@@ -120,7 +121,7 @@ func TestGzipDecompressesRequest(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	req := httptest.NewRequest(http.MethodPost, "/update", &buf)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update", &buf)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Content-Encoding", "gzip")
 	req.Header.Set("Accept-Encoding", "gzip")
@@ -143,7 +144,7 @@ func TestGzipRejectsInvalidBody(t *testing.T) {
 		t.Fatal("handler must not be called for invalid gzip")
 	}))
 
-	req := httptest.NewRequest(http.MethodPost, "/update", strings.NewReader("not-gzip"))
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update", strings.NewReader("not-gzip"))
 	req.Header.Set("Content-Encoding", "gzip")
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)

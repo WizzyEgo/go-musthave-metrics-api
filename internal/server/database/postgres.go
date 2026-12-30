@@ -1,3 +1,4 @@
+// Package database открывает соединение с PostgreSQL для сервера метрик.
 package database
 
 import (
@@ -10,12 +11,15 @@ import (
 	"go-musthave-metrics-tpl/internal/retry"
 )
 
+// ErrNotConfigured возвращается, если строка подключения пустая или клиент не создан.
 var ErrNotConfigured = errors.New("database is not configured")
 
+// Client — обёртка над пулом соединений PostgreSQL.
 type Client struct {
 	db *sql.DB
 }
 
+// Open открывает пул соединений по DSN. Пустой DSN возвращает ErrNotConfigured.
 func Open(dsn string) (*Client, error) {
 	if dsn == "" {
 		return nil, ErrNotConfigured
@@ -27,6 +31,7 @@ func Open(dsn string) (*Client, error) {
 	return &Client{db: db}, nil
 }
 
+// DB возвращает пул соединений или nil, если клиент не создан.
 func (c *Client) DB() *sql.DB {
 	if c == nil {
 		return nil
@@ -34,6 +39,7 @@ func (c *Client) DB() *sql.DB {
 	return c.db
 }
 
+// Ping проверяет доступность базы и повторяет временные ошибки.
 func (c *Client) Ping(ctx context.Context) error {
 	if c == nil || c.db == nil {
 		return ErrNotConfigured
@@ -47,6 +53,7 @@ func (c *Client) Ping(ctx context.Context) error {
 	})
 }
 
+// Close закрывает пул соединений.
 func (c *Client) Close() error {
 	if c == nil || c.db == nil {
 		return nil

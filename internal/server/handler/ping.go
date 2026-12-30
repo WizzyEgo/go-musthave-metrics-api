@@ -8,10 +8,13 @@ import (
 	"go.uber.org/zap"
 )
 
+// Pinger проверяет доступность хранилища.
 type Pinger interface {
 	Ping(ctx context.Context) error
 }
 
+// Ping обрабатывает GET /ping. Успешная проверка хранилища даёт 200,
+// ошибка или отсутствие pinger — 500.
 func Ping(log *zap.Logger, pinger Pinger) http.HandlerFunc {
 	if log == nil {
 		log = zap.NewNop()

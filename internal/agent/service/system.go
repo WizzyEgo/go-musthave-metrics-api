@@ -3,7 +3,7 @@ package service
 import (
 	"context"
 	"errors"
-	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/shirou/gopsutil/v4/cpu"
@@ -36,8 +36,11 @@ func (s *Service) collectCPU(ctx context.Context) {
 		s.logCollectErr("failed to read cpu stats", err)
 		return
 	}
+	var nameBuf [32]byte
 	for i, percent := range percents {
-		s.metrics.SetGauge(fmt.Sprintf("CPUutilization%d", i+1), percent)
+		name := append(nameBuf[:0], "CPUutilization"...)
+		name = strconv.AppendInt(name, int64(i+1), 10)
+		s.metrics.SetGauge(string(name), percent)
 	}
 }
 

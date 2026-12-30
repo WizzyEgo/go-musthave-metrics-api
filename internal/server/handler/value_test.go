@@ -14,7 +14,7 @@ func TestValueGaugeAndCounter(t *testing.T) {
 	store.UpdateCounter(context.Background(), "PollCount", 8)
 	handler := NewRouter(nil, store)
 
-	req := httptest.NewRequest(http.MethodGet, "/value/gauge/Alloc", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/value/gauge/Alloc", nil)
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 
@@ -25,7 +25,7 @@ func TestValueGaugeAndCounter(t *testing.T) {
 		t.Fatalf("gauge body = %q, want %q", got, "123.45")
 	}
 
-	req = httptest.NewRequest(http.MethodGet, "/value/counter/PollCount", nil)
+	req = httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/value/counter/PollCount", nil)
 	rec = httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 
@@ -51,7 +51,7 @@ func TestValueUnknownMetric(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodGet, tt.path, nil)
+			req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, tt.path, nil)
 			rec := httptest.NewRecorder()
 			handler.ServeHTTP(rec, req)
 
@@ -68,7 +68,7 @@ func TestIndexListsMetrics(t *testing.T) {
 	store.UpdateCounter(context.Background(), "PollCount", 3)
 	handler := NewRouter(nil, store)
 
-	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 

@@ -10,6 +10,8 @@ import (
 	"go-musthave-metrics-tpl/internal/server/storage"
 )
 
+// Value обрабатывает GET /value/{type}/{name} и возвращает значение текстом.
+// Неизвестная метрика или тип дают 404.
 func Value(store storage.Storage) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		metricType := chi.URLParam(r, "type")
