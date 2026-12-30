@@ -16,11 +16,13 @@ const dbTimeout = 3 * time.Second
 
 var _ Storage = (*PostgresStorage)(nil)
 
+// PostgresStorage хранит метрики в PostgreSQL.
 type PostgresStorage struct {
 	db  *sql.DB
 	log *zap.Logger
 }
 
+// NewPostgresStorage применяет миграции и возвращает хранилище поверх db.
 func NewPostgresStorage(db *sql.DB, log *zap.Logger) (*PostgresStorage, error) {
 	if log == nil {
 		log = zap.NewNop()
@@ -31,6 +33,7 @@ func NewPostgresStorage(db *sql.DB, log *zap.Logger) (*PostgresStorage, error) {
 	return &PostgresStorage{db: db, log: log}, nil
 }
 
+// UpdateGauge записывает значение gauge.
 func (s *PostgresStorage) UpdateGauge(ctx context.Context, name string, value float64) error {
 	err := s.withRetry(ctx, func(ctx context.Context) error {
 		_, err := s.db.ExecContext(ctx, `
@@ -48,6 +51,7 @@ func (s *PostgresStorage) UpdateGauge(ctx context.Context, name string, value fl
 	return nil
 }
 
+// UpdateCounter прибавляет value к текущему значению counter.
 func (s *PostgresStorage) UpdateCounter(ctx context.Context, name string, value int64) error {
 	err := s.withRetry(ctx, func(ctx context.Context) error {
 		_, err := s.db.ExecContext(ctx, `
@@ -65,6 +69,7 @@ func (s *PostgresStorage) UpdateCounter(ctx context.Context, name string, value 
 	return nil
 }
 
+// Ping проверяет соединение с базой.
 func (s *PostgresStorage) Ping(ctx context.Context) error {
 	if s == nil || s.db == nil {
 		return errors.New("database is not configured")
@@ -158,6 +163,7 @@ func (s *PostgresStorage) updateBatchTx(ctx context.Context, metrics []model.Met
 	return updated, nil
 }
 
+// GetGauge возвращает значение gauge и признак, что метрика найдена.
 func (s *PostgresStorage) GetGauge(ctx context.Context, name string) (float64, bool) {
 	var value sql.NullFloat64
 	err := s.withRetry(ctx, func(ctx context.Context) error {
@@ -178,6 +184,7 @@ func (s *PostgresStorage) GetGauge(ctx context.Context, name string) (float64, b
 	return value.Float64, true
 }
 
+// GetCounter возвращает значение counter и признак, что метрика найдена.
 func (s *PostgresStorage) GetCounter(ctx context.Context, name string) (int64, bool) {
 	var delta sql.NullInt64
 	err := s.withRetry(ctx, func(ctx context.Context) error {
@@ -198,6 +205,7 @@ func (s *PostgresStorage) GetCounter(ctx context.Context, name string) (int64, b
 	return delta.Int64, true
 }
 
+// GetAll возвращает все gauge и counter из таблицы metrics.
 func (s *PostgresStorage) GetAll(ctx context.Context) (map[string]float64, map[string]int64) {
 	gauges := map[string]float64{}
 	counters := map[string]int64{}

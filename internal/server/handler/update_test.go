@@ -125,7 +125,7 @@ func TestUpdateGauge(t *testing.T) {
 	store := newStubStorage()
 	handler := NewRouter(nil, store)
 
-	req := httptest.NewRequest(http.MethodPost, "/update/gauge/Alloc/123.45", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update/gauge/Alloc/123.45", nil)
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 
@@ -141,7 +141,7 @@ func TestUpdateCounter(t *testing.T) {
 	store := newStubStorage()
 	handler := NewRouter(nil, store)
 
-	req := httptest.NewRequest(http.MethodPost, "/update/counter/PollCount/5", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update/counter/PollCount/5", nil)
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 
@@ -152,7 +152,7 @@ func TestUpdateCounter(t *testing.T) {
 		t.Fatalf("PollCount = %d, want 5", got)
 	}
 
-	req = httptest.NewRequest(http.MethodPost, "/update/counter/PollCount/3", nil)
+	req = httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update/counter/PollCount/3", nil)
 	rec = httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 
@@ -181,7 +181,7 @@ func TestUpdateInvalidRequests(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			req := httptest.NewRequest(tt.method, tt.path, nil)
+			req := httptest.NewRequestWithContext(context.Background(), tt.method, tt.path, nil)
 			rec := httptest.NewRecorder()
 			handler.ServeHTTP(rec, req)
 
@@ -194,7 +194,7 @@ func TestUpdateInvalidRequests(t *testing.T) {
 
 func TestMetricHandler(t *testing.T) {
 	h := MetricHandler(nil, storage.NewMemStorage(), "")
-	req := httptest.NewRequest(http.MethodPost, "/update/gauge/HeapAlloc/42", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update/gauge/HeapAlloc/42", nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 
@@ -224,7 +224,7 @@ func TestRouterLogsRequests(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.method+" "+tt.path, func(t *testing.T) {
-			req := httptest.NewRequest(tt.method, tt.path, nil)
+			req := httptest.NewRequestWithContext(context.Background(), tt.method, tt.path, nil)
 			rec := httptest.NewRecorder()
 			h.ServeHTTP(rec, req)
 

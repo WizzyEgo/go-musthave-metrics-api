@@ -25,7 +25,7 @@ func TestRouterGzipJSONAndHTML(t *testing.T) {
 	_, _ = zw.Write([]byte(`{"id":"LastGC","type":"gauge","value":1744184459}`))
 	_ = zw.Close()
 
-	req := httptest.NewRequest(http.MethodPost, "/update", &buf)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update", &buf)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Content-Encoding", "gzip")
 	req.Header.Set("Accept-Encoding", "gzip")
@@ -50,7 +50,7 @@ func TestRouterGzipJSONAndHTML(t *testing.T) {
 		t.Fatalf("update response = %+v", updated)
 	}
 
-	req = httptest.NewRequest(http.MethodPost, "/value", strings.NewReader(`{"id":"LastGC","type":"gauge"}`))
+	req = httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/value", strings.NewReader(`{"id":"LastGC","type":"gauge"}`))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept-Encoding", "gzip")
 	rec = httptest.NewRecorder()
@@ -70,7 +70,7 @@ func TestRouterGzipJSONAndHTML(t *testing.T) {
 		t.Fatalf("value response = %+v", got)
 	}
 
-	req = httptest.NewRequest(http.MethodGet, "/", nil)
+	req = httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
 	req.Header.Set("Accept-Encoding", "gzip")
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -95,7 +95,7 @@ func TestRouterDoesNotGzipPlainText(t *testing.T) {
 	store.UpdateGauge(context.Background(), "Alloc", 42.5)
 	h := NewRouter(nil, store)
 
-	req := httptest.NewRequest(http.MethodGet, "/value/gauge/Alloc", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/value/gauge/Alloc", nil)
 	req.Header.Set("Accept-Encoding", "gzip")
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)

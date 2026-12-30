@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -18,7 +19,7 @@ func TestHashSHA256PassesThroughWithoutKey(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 
-	req := httptest.NewRequest(http.MethodPost, "/update/", bytes.NewReader([]byte(`{"id":"Alloc"}`)))
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update/", bytes.NewReader([]byte(`{"id":"Alloc"}`)))
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 
@@ -48,7 +49,7 @@ func TestHashSHA256AcceptsMissingHeader(t *testing.T) {
 		_, _ = w.Write([]byte(`{"ok":true}`))
 	}))
 
-	req := httptest.NewRequest(http.MethodPost, "/update/", bytes.NewReader(body))
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update/", bytes.NewReader(body))
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 
@@ -72,7 +73,7 @@ func TestHashSHA256RejectsMismatch(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 
-	req := httptest.NewRequest(http.MethodPost, "/update/", bytes.NewReader([]byte("body")))
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update/", bytes.NewReader([]byte("body")))
 	req.Header.Set(hash.Header, hash.Sum([]byte("other"), key))
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -109,7 +110,7 @@ func TestHashSHA256SignsPlainBodyUnderGzip(t *testing.T) {
 	})
 	h := Gzip(HashSHA256(key)(inner))
 
-	req := httptest.NewRequest(http.MethodPost, "/update/", bytes.NewReader(compressed))
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/update/", bytes.NewReader(compressed))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Content-Encoding", "gzip")
 	req.Header.Set("Accept-Encoding", "gzip")

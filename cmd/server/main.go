@@ -1,3 +1,4 @@
+// Package main запускает HTTP-сервер сбора метрик.
 package main
 
 import (
@@ -14,6 +15,7 @@ import (
 
 	"go.uber.org/zap"
 
+	"go-musthave-metrics-tpl/internal/server/audit"
 	"go-musthave-metrics-tpl/internal/server/config"
 	"go-musthave-metrics-tpl/internal/server/database"
 	"go-musthave-metrics-tpl/internal/server/handler"
@@ -22,7 +24,13 @@ import (
 )
 
 func main() {
-	os.Exit(run())
+	if code := run(); code != 0 {
+		exit(code)
+	}
+}
+
+func exit(code int) {
+	os.Exit(code)
 }
 
 func run() int {
@@ -75,9 +83,20 @@ func run() int {
 		go fileStore.FlushEvery(ctx, cfg.StoreInterval)
 	}
 
+	auditor, err := audit.New(log.Named("audit"), cfg.AuditFile, cfg.AuditURL)
+	if err != nil {
+		log.Error("failed to init audit", zap.Error(err))
+		return 1
+	}
+	defer func() {
+		if err := auditor.Close(); err != nil {
+			log.Error("failed to close audit", zap.Error(err))
+		}
+	}()
+
 	srv := &http.Server{
 		Addr:    cfg.Address,
-		Handler: handler.MetricHandler(log.Named("http"), store, cfg.Key),
+		Handler: handler.MetricHandlerWithAudit(log.Named("http"), store, cfg.Key, auditor),
 	}
 
 	go func() {

@@ -1,3 +1,4 @@
+// Package migrations содержит SQL-миграции схемы хранения метрик.
 package migrations
 
 import "embed"
