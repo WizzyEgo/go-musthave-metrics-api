@@ -10,7 +10,9 @@ import (
 	"go-musthave-metrics-tpl/internal/server/storage"
 )
 
-func UpdateJSON(log *zap.Logger, store storage.Storage) http.HandlerFunc {
+// UpdateJSON обрабатывает POST /update с телом model.Metrics.
+// В ответе возвращается сохранённая метрика: у counter — накопленное значение.
+func UpdateJSON(log *zap.Logger, store storage.Storage, auditor Auditor) http.HandlerFunc {
 	if log == nil {
 		log = zap.NewNop()
 	}
@@ -57,10 +59,14 @@ func UpdateJSON(log *zap.Logger, store storage.Storage) http.HandlerFunc {
 			return
 		}
 
+		publishAudit(auditor, r, []string{metric.ID})
 		writeJSON(log, w, metric)
 	}
 }
 
+// ValueJSON обрабатывает POST /value с телом model.Metrics.
+// В запросе достаточно id и type; в ответе заполняется value или delta.
+// Неизвестная метрика или тип дают 404.
 func ValueJSON(log *zap.Logger, store storage.Storage) http.HandlerFunc {
 	if log == nil {
 		log = zap.NewNop()
@@ -99,13 +105,9 @@ func ValueJSON(log *zap.Logger, store storage.Storage) http.HandlerFunc {
 }
 
 func writeJSON(log *zap.Logger, w http.ResponseWriter, v easyjson.Marshaler) {
-	payload, err := easyjson.Marshal(v)
-	if err != nil {
-		writeInternalError(log, w, "failed to encode response", err)
-		return
-	}
-
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(payload)
+	if _, err := easyjson.MarshalToWriter(v, w); err != nil {
+		writeInternalError(log, w, "failed to encode response", err)
+	}
 }

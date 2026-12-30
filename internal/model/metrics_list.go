@@ -8,6 +8,7 @@ import (
 // MetricsList — список метрик для пакетного обмена с агентом.
 type MetricsList []Metrics
 
+// MarshalEasyJSON кодирует список метрик в JSON-массив.
 func (l MetricsList) MarshalEasyJSON(out *jwriter.Writer) {
 	out.RawByte('[')
 	for i := range l {
@@ -19,12 +20,14 @@ func (l MetricsList) MarshalEasyJSON(out *jwriter.Writer) {
 	out.RawByte(']')
 }
 
+// MarshalJSON кодирует список метрик в JSON-массив.
 func (l MetricsList) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
 	l.MarshalEasyJSON(&w)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
+// UnmarshalEasyJSON разбирает JSON-массив метрик.
 func (l *MetricsList) UnmarshalEasyJSON(in *jlexer.Lexer) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
@@ -54,6 +57,7 @@ func (l *MetricsList) UnmarshalEasyJSON(in *jlexer.Lexer) {
 	}
 }
 
+// UnmarshalJSON разбирает JSON-массив метрик.
 func (l *MetricsList) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
 	l.UnmarshalEasyJSON(&r)

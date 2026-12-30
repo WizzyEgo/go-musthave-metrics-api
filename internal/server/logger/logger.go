@@ -1,3 +1,4 @@
+// Package logger создаёт zap-логгер сервера.
 package logger
 
 import "go.uber.org/zap"

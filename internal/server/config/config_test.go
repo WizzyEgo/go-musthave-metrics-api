@@ -33,6 +33,12 @@ func TestParseServerFlagsDefaults(t *testing.T) {
 	if cfg.Key != "" {
 		t.Fatalf("Key = %q, want empty", cfg.Key)
 	}
+	if cfg.AuditFile != "" {
+		t.Fatalf("AuditFile = %q, want empty", cfg.AuditFile)
+	}
+	if cfg.AuditURL != "" {
+		t.Fatalf("AuditURL = %q, want empty", cfg.AuditURL)
+	}
 }
 
 func TestParseServerFlagsAddress(t *testing.T) {
@@ -276,6 +282,51 @@ func TestParseServerKeyEnvOnly(t *testing.T) {
 	}
 	if cfg.Key != "only-env" {
 		t.Fatalf("Key = %q, want only-env", cfg.Key)
+	}
+}
+
+func TestParseServerAuditFlags(t *testing.T) {
+	cfg, err := parseServerFlags([]string{"-audit-file=audit.log", "-audit-url=http://localhost:9090/audit"}, io.Discard)
+	if err != nil {
+		t.Fatalf("parseServerFlags() error = %v", err)
+	}
+	if cfg.AuditFile != "audit.log" {
+		t.Fatalf("AuditFile = %q, want audit.log", cfg.AuditFile)
+	}
+	if cfg.AuditURL != "http://localhost:9090/audit" {
+		t.Fatalf("AuditURL = %q, want http://localhost:9090/audit", cfg.AuditURL)
+	}
+}
+
+func TestParseServerAuditEnvOverridesFlags(t *testing.T) {
+	cfg, err := parseServer([]string{"-audit-file=flag.log", "-audit-url=http://flag/audit"}, io.Discard, map[string]string{
+		"AUDIT_FILE": "env.log",
+		"AUDIT_URL":  "http://env/audit",
+	})
+	if err != nil {
+		t.Fatalf("parseServer() error = %v", err)
+	}
+	if cfg.AuditFile != "env.log" {
+		t.Fatalf("AuditFile = %q, want env.log", cfg.AuditFile)
+	}
+	if cfg.AuditURL != "http://env/audit" {
+		t.Fatalf("AuditURL = %q, want http://env/audit", cfg.AuditURL)
+	}
+}
+
+func TestParseServerAuditEnvOnly(t *testing.T) {
+	cfg, err := parseServer(nil, io.Discard, map[string]string{
+		"AUDIT_FILE": "only-env.log",
+		"AUDIT_URL":  "http://only-env/audit",
+	})
+	if err != nil {
+		t.Fatalf("parseServer() error = %v", err)
+	}
+	if cfg.AuditFile != "only-env.log" {
+		t.Fatalf("AuditFile = %q, want only-env.log", cfg.AuditFile)
+	}
+	if cfg.AuditURL != "http://only-env/audit" {
+		t.Fatalf("AuditURL = %q, want http://only-env/audit", cfg.AuditURL)
 	}
 }
 

@@ -56,13 +56,47 @@ func (s *Service) collect() map[string]float64 {
 	}
 }
 
+// Collect снимает runtime-метрики и увеличивает PollCount.
 func (s *Service) Collect() {
-	for name, value := range s.collect() {
-		s.metrics.SetGauge(name, value)
-	}
+	s.storeRuntimeMetrics()
 	s.metrics.AddCounter("PollCount", 1)
 }
 
+func (s *Service) storeRuntimeMetrics() {
+	var memStats runtime.MemStats
+	runtime.ReadMemStats(&memStats)
+
+	s.metrics.SetGauge("Alloc", float64(memStats.Alloc))
+	s.metrics.SetGauge("BuckHashSys", float64(memStats.BuckHashSys))
+	s.metrics.SetGauge("Frees", float64(memStats.Frees))
+	s.metrics.SetGauge("GCCPUFraction", memStats.GCCPUFraction)
+	s.metrics.SetGauge("GCSys", float64(memStats.GCSys))
+	s.metrics.SetGauge("HeapAlloc", float64(memStats.HeapAlloc))
+	s.metrics.SetGauge("HeapIdle", float64(memStats.HeapIdle))
+	s.metrics.SetGauge("HeapInuse", float64(memStats.HeapInuse))
+	s.metrics.SetGauge("HeapObjects", float64(memStats.HeapObjects))
+	s.metrics.SetGauge("HeapReleased", float64(memStats.HeapReleased))
+	s.metrics.SetGauge("HeapSys", float64(memStats.HeapSys))
+	s.metrics.SetGauge("LastGC", float64(memStats.LastGC))
+	s.metrics.SetGauge("Lookups", float64(memStats.Lookups))
+	s.metrics.SetGauge("MCacheInuse", float64(memStats.MCacheInuse))
+	s.metrics.SetGauge("MCacheSys", float64(memStats.MCacheSys))
+	s.metrics.SetGauge("MSpanInuse", float64(memStats.MSpanInuse))
+	s.metrics.SetGauge("MSpanSys", float64(memStats.MSpanSys))
+	s.metrics.SetGauge("Mallocs", float64(memStats.Mallocs))
+	s.metrics.SetGauge("NextGC", float64(memStats.NextGC))
+	s.metrics.SetGauge("NumForcedGC", float64(memStats.NumForcedGC))
+	s.metrics.SetGauge("NumGC", float64(memStats.NumGC))
+	s.metrics.SetGauge("OtherSys", float64(memStats.OtherSys))
+	s.metrics.SetGauge("PauseTotalNs", float64(memStats.PauseTotalNs))
+	s.metrics.SetGauge("StackInuse", float64(memStats.StackInuse))
+	s.metrics.SetGauge("StackSys", float64(memStats.StackSys))
+	s.metrics.SetGauge("Sys", float64(memStats.Sys))
+	s.metrics.SetGauge("TotalAlloc", float64(memStats.TotalAlloc))
+	s.metrics.SetGauge("RandomValue", rand.Float64())
+}
+
+// Report отправляет текущий снимок метрик на сервер.
 func (s *Service) Report() {
 	s.report(context.Background())
 }
@@ -228,6 +262,7 @@ func (s *Service) post(ctx context.Context, body []byte, sum string) error {
 	return nil
 }
 
+// Run запускает опрос и отправку метрик, пока не отменён ctx.
 func (s *Service) Run(ctx context.Context) {
 	var wg sync.WaitGroup
 	wg.Add(3)

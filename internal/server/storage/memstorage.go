@@ -9,12 +9,14 @@ import (
 
 var _ Storage = (*MemStorage)(nil)
 
+// MemStorage хранит метрики в памяти процесса.
 type MemStorage struct {
 	mu       sync.RWMutex
 	gauges   map[string]float64
 	counters map[string]int64
 }
 
+// NewMemStorage создаёт пустое хранилище в памяти.
 func NewMemStorage() *MemStorage {
 	return &MemStorage{
 		gauges:   make(map[string]float64),
@@ -22,6 +24,7 @@ func NewMemStorage() *MemStorage {
 	}
 }
 
+// UpdateGauge записывает значение gauge.
 func (ms *MemStorage) UpdateGauge(ctx context.Context, name string, value float64) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -32,6 +35,7 @@ func (ms *MemStorage) UpdateGauge(ctx context.Context, name string, value float6
 	return nil
 }
 
+// UpdateCounter прибавляет value к текущему значению counter.
 func (ms *MemStorage) UpdateCounter(ctx context.Context, name string, value int64) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -42,12 +46,14 @@ func (ms *MemStorage) UpdateCounter(ctx context.Context, name string, value int6
 	return nil
 }
 
+// SetCounter записывает абсолютное значение counter. Используется при загрузке из файла.
 func (ms *MemStorage) SetCounter(name string, value int64) {
 	ms.mu.Lock()
 	defer ms.mu.Unlock()
 	ms.counters[name] = value
 }
 
+// GetGauge возвращает значение gauge и признак, что метрика найдена.
 func (ms *MemStorage) GetGauge(_ context.Context, name string) (float64, bool) {
 	ms.mu.RLock()
 	defer ms.mu.RUnlock()
@@ -55,6 +61,7 @@ func (ms *MemStorage) GetGauge(_ context.Context, name string) (float64, bool) {
 	return value, ok
 }
 
+// GetCounter возвращает значение counter и признак, что метрика найдена.
 func (ms *MemStorage) GetCounter(_ context.Context, name string) (int64, bool) {
 	ms.mu.RLock()
 	defer ms.mu.RUnlock()
@@ -62,6 +69,7 @@ func (ms *MemStorage) GetCounter(_ context.Context, name string) (int64, bool) {
 	return value, ok
 }
 
+// GetAll возвращает копии всех gauge и counter.
 func (ms *MemStorage) GetAll(_ context.Context) (map[string]float64, map[string]int64) {
 	ms.mu.RLock()
 	defer ms.mu.RUnlock()
@@ -79,6 +87,7 @@ func (ms *MemStorage) GetAll(_ context.Context) (map[string]float64, map[string]
 	return gauges, counters
 }
 
+// Ping для хранилища в памяти всегда успешен.
 func (ms *MemStorage) Ping(context.Context) error {
 	return nil
 }

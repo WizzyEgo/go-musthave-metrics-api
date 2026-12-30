@@ -4,7 +4,6 @@ import (
 	"compress/gzip"
 	"io"
 	"net/http"
-	"strings"
 
 	"go-musthave-metrics-tpl/internal/compress"
 )
@@ -31,11 +30,11 @@ func Gzip(next http.Handler) http.Handler {
 }
 
 func decompressRequest(r *http.Request) error {
-	if !strings.Contains(strings.ToLower(r.Header.Get("Content-Encoding")), "gzip") {
+	if !containsGzip(r.Header.Get("Content-Encoding")) {
 		return nil
 	}
 
-	zr, err := compress.NewReader(r.Body)
+	zr, err := compress.GetReader(r.Body)
 	if err != nil {
 		return err
 	}
@@ -44,12 +43,47 @@ func decompressRequest(r *http.Request) error {
 }
 
 func acceptsGzip(r *http.Request) bool {
-	return strings.Contains(strings.ToLower(r.Header.Get("Accept-Encoding")), "gzip")
+	return containsGzip(r.Header.Get("Accept-Encoding"))
+}
+
+func containsGzip(header string) bool {
+	return containsFold(header, "gzip")
+}
+
+func containsFold(s, substr string) bool {
+	n := len(substr)
+	if n == 0 {
+		return true
+	}
+	for i := 0; i+n <= len(s); i++ {
+		if equalFoldASCII(s[i:i+n], substr) {
+			return true
+		}
+	}
+	return false
+}
+
+func equalFoldASCII(a, b string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := 0; i < len(a); i++ {
+		ca, cb := a[i], b[i]
+		if ca >= 'A' && ca <= 'Z' {
+			ca += 'a' - 'A'
+		}
+		if cb >= 'A' && cb <= 'Z' {
+			cb += 'a' - 'A'
+		}
+		if ca != cb {
+			return false
+		}
+	}
+	return true
 }
 
 func compressible(contentType string) bool {
-	ct := strings.ToLower(contentType)
-	return strings.Contains(ct, "application/json") || strings.Contains(ct, "text/html")
+	return containsFold(contentType, "application/json") || containsFold(contentType, "text/html")
 }
 
 type gzipBody struct {
@@ -58,11 +92,8 @@ type gzipBody struct {
 }
 
 func (b *gzipBody) Close() error {
-	err := b.Reader.Close()
-	if cerr := b.original.Close(); cerr != nil && err == nil {
-		err = cerr
-	}
-	return err
+	compress.PutReader(b.Reader)
+	return b.original.Close()
 }
 
 type compressWriter struct {
@@ -81,12 +112,7 @@ func (c *compressWriter) WriteHeader(statusCode int) {
 	if compressible(c.Header().Get("Content-Type")) {
 		c.Header().Set("Content-Encoding", "gzip")
 		c.Header().Del("Content-Length")
-		zw, err := compress.NewWriter(c.ResponseWriter)
-		if err == nil {
-			c.zw = zw
-		} else {
-			c.Header().Del("Content-Encoding")
-		}
+		c.zw = compress.GetWriter(c.ResponseWriter)
 	}
 	c.ResponseWriter.WriteHeader(statusCode)
 }
@@ -106,6 +132,7 @@ func (c *compressWriter) Close() error {
 		return nil
 	}
 	err := c.zw.Close()
+	compress.PutWriter(c.zw)
 	c.zw = nil
 	return err
 }
